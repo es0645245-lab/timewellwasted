@@ -1,57 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Jarvis — Time Well Wasted</title>
-  <style>
-    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; color: #161823; background: #fff; }
-    main { max-width: 42rem; margin: 0 auto; padding: 3rem 1.25rem; line-height: 1.6; }
-    h1 { font-size: 2rem; line-height: 1.2; }
-    button { font: inherit; font-weight: 600; color: #fff; background: #161823; border: 0; border-radius: 0.5rem; padding: 0.8rem 1.4rem; cursor: pointer; }
-    button:hover { background: #2f3242; }
-    footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #e3e3e8; font-size: 0.95rem; }
-    footer a { color: inherit; }
-  </style>
-</head>
-<body>
-  <main>
-    <h1>Jarvis — Time Well Wasted</h1>
-    <p>Jarvis is the owner's personal app for publishing original short videos to the owner's own accounts. It is a private tool, built and used only by its owner, to upload and publish the owner's own original short-form videos.</p>
-    <p>Connect your TikTok account to authorize Jarvis to read basic profile information and to upload and publish videos on the owner's behalf.</p>
-    <p><button id="connect-tiktok" type="button">Connect with TikTok</button></p>  
-    <p>Test mode: connecting uses the TikTok sandbox until production approval.</p>
-    <footer>
-      <p>
-        <a href="/terms/">Terms of Service</a> ·
-        <a href="/privacy/">Privacy Policy</a> ·
-        Contact: <a href="mailto:jarvis0645245@gmail.com">jarvis0645245@gmail.com</a>
-      </p>
-    </footer>
-  </main>
-  <script>
-    document.getElementById('connect-tiktok').addEventListener('click', function () {
-      var bytes = new Uint8Array(16);
-      window.crypto.getRandomValues(bytes);
-      var state = Array.from(bytes, function (b) {
-        return b.toString(16).padStart(2, '0');
-      }).join('');
-      try { window.sessionStorage.setItem('tiktok_oauth_state', state); } catch (e) {}
-      var params = new URLSearchParams({
-        client_key: 'sbawijrfdxxv4x0ar4',
-        response_type: 'code',
-        scope: 'user.info.basic,video.publish,video.upload',
-        redirect_uri: 'https://timewellwasted.com.br/callback/',
-        state: state
-      });
-      window.location.href = 'https://www.tiktok.com/v2/auth/authorize/?' + params.toString();
-    });
-  </script>
-</body>
-</html>
-<!DOCTYPE html>
-<html lang="en">
-<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jarvis — Time Well Wasted</title>
@@ -230,23 +179,6 @@ $("publish").onclick = async () => {
     status.innerHTML = '<span class="err">' + e.message + "</span>";
   } finally { validate(); }
 };
-</script>
-</body>
-</html>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jarvis — connecting…</title>
-<style>body{font-family:system-ui,sans-serif;background:#0b0b12;color:#f2f2f7;padding:24px;text-align:center}</style>
-</head>
-<body>
-<p>Authorization received. Returning to Jarvis on timewellwasted.com.br…</p>
-<script>
-// Stay on our own domain: hand the OAuth code back to /app/ (no external redirect).
-const q = location.search || "";
-location.replace("/app/" + q);
 </script>
 </body>
 </html>
