@@ -49,3 +49,187 @@
   </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis — Time Well Wasted</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#0b0b12;color:#f2f2f7;margin:0;padding:24px}
+  main{max-width:640px;margin:0 auto}
+  h1{font-size:28px} .card{background:#171724;border:1px solid #2a2a3d;border-radius:14px;padding:18px;margin:16px 0}
+  .step{opacity:.45} .step.active{opacity:1;border-color:#4f7cff}
+  button{background:#fe2c55;color:#fff;border:0;border-radius:10px;padding:14px 20px;font-size:16px;cursor:pointer;width:100%}
+  button:disabled{background:#444;cursor:not-allowed}
+  input,select{width:100%;padding:12px;border-radius:8px;border:1px solid #2a2a3d;background:#0f0f1a;color:#fff;margin:6px 0 12px;box-sizing:border-box}
+  label{font-size:14px;color:#b9b9cc} .ok{color:#3ddc84} .err{color:#ff6b6b} small{color:#9a9ab0}
+  #profile img{width:56px;height:56px;border-radius:50%;vertical-align:middle;margin-right:12px}
+  progress{width:100%;height:18px} a{color:#7aa2ff}
+</style>
+</head>
+<body>
+<main>
+  <h1>Jarvis — Time Well Wasted</h1>
+  <p>Jarvis is my personal app. It publishes my own original short videos to my own
+     TikTok account <strong>@timewellwasted.ofc</strong> and reads my account profile,
+     only with my authorization. No other users, no public sign-up.</p>
+  <p><small>Test mode: connecting uses the TikTok sandbox until production approval.</small></p>
+
+  <section class="card step active" id="step1">
+    <h2>1. Connect with TikTok</h2>
+    <p>Authorize Jarvis to access your basic profile and to upload/publish videos
+       (scopes: user.info.basic, video.upload, video.publish).</p>
+    <button id="connect">Connect with TikTok</button>
+    <p id="connectMsg"></p>
+  </section>
+
+  <section class="card step" id="step2">
+    <h2>2. Connected account</h2>
+    <div id="profile"><small>Not connected yet.</small></div>
+  </section>
+
+  <section class="card step" id="step3">
+    <h2>3. Choose and configure your video</h2>
+    <label>Video file (MP4)</label>
+    <input type="file" id="file" accept="video/mp4,video/*">
+    <label>Caption / title</label>
+    <input type="text" id="title" maxlength="2200" value="Time well wasted — test upload from Jarvis">
+    <label>Who can watch</label>
+    <select id="privacy">
+      <option value="SELF_ONLY" selected>Only me (sandbox)</option>
+      <option value="MUTUAL_FOLLOW_FRIENDS">Friends</option>
+      <option value="PUBLIC_TO_EVERYONE">Everyone</option>
+    </select>
+    <label>Publish mode</label>
+    <select id="mode">
+      <option value="direct" selected>Direct post (video.publish)</option>
+      <option value="inbox">Send to TikTok inbox draft (video.upload)</option>
+    </select>
+    <label><input type="checkbox" id="consent" style="width:auto">
+      I confirm this is my own original video and I agree to TikTok's Terms of Service
+      and Music Usage Confirmation.</label>
+  </section>
+
+  <section class="card step" id="step4">
+    <h2>4. Upload and publish</h2>
+    <button id="publish" disabled>Upload and publish to TikTok</button>
+    <p><progress id="bar" value="0" max="100" hidden></progress></p>
+    <p id="status"></p>
+  </section>
+
+  <p><small>
+    <a href="/terms/">Terms of Service</a> · <a href="/privacy/">Privacy Policy</a> ·
+    Contact: jarvis0645245@gmail.com
+  </small></p>
+</main>
+<script>
+// Sandbox client key (public identifier, not a secret). Production key goes here after audit approval.
+const CLIENT_KEY = "sbawijrfdxxv4x0ar4";
+const REDIRECT_URI = "https://timewellwasted.com.br/callback/";
+// Backend that holds the client secret and the access token server-side.
+// Filled in after the backend route is confirmed (Jarvis action endpoint or Worker URL).
+const BACKEND = "https://jarvis-tiktok-demo.es0645245.workers.dev";
+
+const $ = id => document.getElementById(id);
+const state = Math.random().toString(36).slice(2);
+sessionStorage.setItem("tt_state", state);
+
+$("connect").onclick = () => {
+  const url = "https://www.tiktok.com/v2/auth/authorize/?client_key=" + CLIENT_KEY +
+    "&scope=user.info.basic,video.upload,video.publish" +
+    "&response_type=code&redirect_uri=" + encodeURIComponent(REDIRECT_URI) +
+    "&state=" + state;
+  location.href = url;
+};
+
+async function backend(action, payload) {
+  const r = await fetch(BACKEND, {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({action, ...payload})
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok || data.error) throw new Error(data.error || ("Backend error " + r.status));
+  return data;
+}
+
+function showProfile(p) {
+  $("profile").innerHTML =
+    (p.avatar_url ? `<img src="${p.avatar_url}" alt="">` : "") +
+    `<strong>${p.display_name || ""}</strong> @${p.username || ""}` +
+    `<br><small class="ok">Connected — profile retrieved via user.info.basic</small>`;
+  $("step2").classList.add("active"); $("step3").classList.add("active"); $("step4").classList.add("active");
+  $("connectMsg").innerHTML = '<span class="ok">Authorization complete.</span>';
+  validate();
+}
+
+function validate() {
+  $("publish").disabled = !($("file").files[0] && $("consent").checked && window.__connected);
+}
+$("file").onchange = validate; $("consent").onchange = validate;
+
+// Returning from TikTok OAuth: /app/?code=...&state=...
+(async () => {
+  const q = new URLSearchParams(location.search);
+  const code = q.get("code");
+  if (!code) return;
+  history.replaceState({}, "", "/app/");
+  $("connectMsg").textContent = "Completing authorization…";
+  try {
+    const data = await backend("exchange", {code, redirectUri: REDIRECT_URI});
+    window.__connected = true;
+    showProfile(data.profile || {});
+  } catch (e) {
+    $("connectMsg").innerHTML = '<span class="err">' + e.message + "</span>";
+  }
+})();
+
+$("publish").onclick = async () => {
+  const file = $("file").files[0];
+  const status = $("status"), bar = $("bar");
+  $("publish").disabled = true; bar.hidden = false; bar.value = 0;
+  try {
+    const CHUNK = 10 * 1024 * 1024;
+    const totalChunks = file.size <= CHUNK ? 1 : Math.floor(file.size / CHUNK);
+    const chunkSize = file.size <= CHUNK ? file.size : CHUNK;
+    status.textContent = "Initializing upload with TikTok…";
+    const init = await backend("uploadInit", {
+      title: $("title").value, privacyLevel: $("privacy").value, mode: $("mode").value,
+      videoSize: file.size, chunkSize, totalChunkCount: totalChunks
+    });
+    // Upload chunks directly to TikTok's upload_url.
+    let offset = 0;
+    for (let i = 0; i < totalChunks; i++) {
+      const end = i === totalChunks - 1 ? file.size : offset + chunkSize;
+      const blob = file.slice(offset, end);
+      const r = await fetch(init.uploadUrl, {
+        method: "PUT",
+        headers: {"Content-Type": file.type || "video/mp4",
+                  "Content-Range": `bytes ${offset}-${end - 1}/${file.size}`},
+        body: blob
+      });
+      if (!r.ok && r.status !== 206) throw new Error("Chunk upload failed: HTTP " + r.status);
+      offset = end;
+      bar.value = Math.round(offset / file.size * 100);
+      status.textContent = `Uploading… ${bar.value}%`;
+    }
+    status.textContent = "Upload complete. Checking publish status…";
+    for (let i = 0; i < 20; i++) {
+      const s = await backend("status", {publishId: init.publishId});
+      status.innerHTML = "TikTok status: <strong>" + s.status + "</strong>" +
+        (s.failReason ? ' <span class="err">' + s.failReason + "</span>" : "");
+      if (["PUBLISH_COMPLETE", "SEND_TO_USER_INBOX", "FAILED"].includes(s.status)) {
+        if (s.status !== "FAILED")
+          status.innerHTML += '<br><span class="ok">Done — video ' +
+            ($("mode").value === "inbox" ? "sent to your TikTok inbox draft." : "published (only me, sandbox).") + "</span>";
+        break;
+      }
+      await new Promise(r => setTimeout(r, 3000));
+    }
+  } catch (e) {
+    status.innerHTML = '<span class="err">' + e.message + "</span>";
+  } finally { validate(); }
+};
+</script>
+</body>
+</html>
