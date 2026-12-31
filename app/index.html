@@ -233,3 +233,20 @@ $("publish").onclick = async () => {
 </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis — connecting…</title>
+<style>body{font-family:system-ui,sans-serif;background:#0b0b12;color:#f2f2f7;padding:24px;text-align:center}</style>
+</head>
+<body>
+<p>Authorization received. Returning to Jarvis on timewellwasted.com.br…</p>
+<script>
+// Stay on our own domain: hand the OAuth code back to /app/ (no external redirect).
+const q = location.search || "";
+location.replace("/app/" + q);
+</script>
+</body>
+</html>
